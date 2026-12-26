@@ -37,6 +37,7 @@ else()
 
     include(Recovery/SDK.cmake)
     recovery_test(FTRecovery Recovery/FTRecoveryTest.cpp src/Profiles/BoundedJson.cpp)
+    target_link_libraries(FTRecovery PRIVATE bcrypt)
     file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/src")
     configure_file("${CMAKE_CURRENT_SOURCE_DIR}/cmake/version.rc.in" "${CMAKE_CURRENT_BINARY_DIR}/src/version.rc" @ONLY)
 
