@@ -1,14 +1,20 @@
-# Path of TULLBUNG 1.0.2
+# Path of TULLBUNG 1.0.5
 
-Skyrim Special Edition용 직업·노드·칭호 모드입니다. DLL 버전은 1.0.2입니다.
+Skyrim Special Edition용 직업·노드·칭호 모드입니다. DLL 버전은 1.0.5입니다.
 
-## 1.0.1 첫 설치 핫픽스
+[1.0.5 개발 보관본](https://github.com/jhs31742-glitch/PathOfTULLBUNG/releases/tag/v1.0.5-dev-archive) · [빌드와 패키지 복원](Recovery/README.md)
+
+1.0.3 AE 이벤트 처리, 1.0.4 처치 기여 판정, 1.0.5 플로팅 칭호 표시 복구가 포함됩니다. 원본 ZIP의 README에는 이전 버전 1.0.4가 남아 있습니다. 이 보관 작업에서 SE·AE 실게임 검증은 하지 않았습니다.
+
+## 이전 버전 기록
+
+### 1.0.1 첫 설치 핫픽스
 
 POT 저장 레코드가 없는 기존 세이브를 첫 설치로 처리합니다. 일부 레코드가 남아 있거나 읽기·검증에 실패하면 기존 보호가 적용됩니다.
 
 Skyrim SE 1.5.97에서 POT 기록이 없는 기존 세이브로 1.0.0의 설정 차단을 재현했습니다. 1.0.1에서 첫 설치 로드와 배경 투명도·테마·단축키 변경을 확인했고, 기존 POT 세이브에서는 직업·JP·칭호 상태 복원을 확인했습니다. 새 슬롯 저장 후 재로드와 전체 설정 프로필 저장은 별도 검증 항목입니다.
 
-[다운로드](https://github.com/jhs31742-glitch/PathOfTULLBUNG/releases/tag/v1.0.2)에서 기존 1.0 설치자는 Hotfix ZIP, 신규 설치자는 전체 ZIP을 사용하세요. 두 경우 모두 게임을 종료한 상태에서 설치하고 POT 한 버전만 활성화합니다.
+[이전 1.0.2 다운로드](https://github.com/jhs31742-glitch/PathOfTULLBUNG/releases/tag/v1.0.2)에서 기존 1.0 설치자는 Hotfix ZIP, 신규 설치자는 전체 ZIP을 사용하세요. 두 경우 모두 게임을 종료한 상태에서 설치하고 POT 한 버전만 활성화합니다.
 
 ## 1.0.2 JP 갱신
 
@@ -51,5 +57,3 @@ POT 메인 UI를 열거나 닫을 때 현재 캐릭터 레벨을 확인합니다
 - 동봉 서체의 저작권 및 배포 조건: FONT_LICENSES.txt
 - GitHub 저장소: https://github.com/jhs31742-glitch/PathOfTULLBUNG
 
-## 소스 빌드
-CMake에는 기존 개발 PC의 CommonLibSSE-NG 및 vcpkg 경로가 기록되어 있습니다. 다른 환경에서 빌드하려면 해당 의존성 위치를 맞추십시오.
