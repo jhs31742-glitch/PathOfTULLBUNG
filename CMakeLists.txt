@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 project(
     pathoftullbung
-    VERSION 1.0.2
+    VERSION 1.0.5
     DESCRIPTION "Path of TULLBUNG SKSE plugin for Skyrim SE/AE"
     LANGUAGES CXX)
 
@@ -35,42 +35,8 @@ if(PLUGIN_TESTS_ONLY)
 
 else()
 
-    # Fail fast with an actionable message if the submodule wasn't checked out.
-    if(NOT EXISTS "G:/SkyrimDev/PathOfTULLBUNG/lib/commonlibsse-ng/CMakeLists.txt")
-        message(FATAL_ERROR "lib/commonlibsse-ng is not checked out. Clone with --recurse-submodules, "
-                            "or run: git submodule update --init --recursive")
-    endif()
-
-    # Dependencies
-
-    find_package(spdlog CONFIG REQUIRED)
-    # directxtk must be found before add_commonlibsse_plugin (CommonLibSSE-NG links
-    # Microsoft::DirectXTK transitively).
-    find_package(directxtk CONFIG REQUIRED)
-    # rapidcsv must be in vcpkg.json (CommonLibSSE-NG unconditionally adds it as an include dir)
-
-    # CommonLibSSE-NG
-
-    set(ENABLE_SKYRIM_SE
-        ON
-        CACHE BOOL "" FORCE)
-    set(ENABLE_SKYRIM_AE
-        ON
-        CACHE BOOL "" FORCE)
-    set(ENABLE_SKYRIM_VR
-        OFF
-        CACHE BOOL "" FORCE)
-    set(BUILD_TESTS
-        OFF
-        CACHE BOOL "" FORCE)
-    set(SKSE_SUPPORT_XBYAK
-        OFF
-        CACHE BOOL "" FORCE)
-
-    include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/QA_ReuseVerifiedSDK.cmake") # isolated SDK-only reuse; all POT TUs compile here
-
-    include("G:/SkyrimDev/PathOfTULLBUNG/lib/commonlibsse-ng/cmake/CommonLibSSE.cmake")
-
+    include(Recovery/SDK.cmake)
+    recovery_test(FTRecovery Recovery/FTRecoveryTest.cpp src/Profiles/BoundedJson.cpp)
     file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/src")
     configure_file("${CMAKE_CURRENT_SOURCE_DIR}/cmake/version.rc.in" "${CMAKE_CURRENT_BINARY_DIR}/src/version.rc" @ONLY)
 

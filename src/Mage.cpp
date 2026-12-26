@@ -1744,26 +1744,10 @@ namespace TULLBUNG::Classes::Mage
     }
 
 
-    void OnSpellLearned(
-        RE::SpellItem* a_spell) noexcept
+    void OnSpellLearned() noexcept
     {
-        if (
-            !IsAvailable() ||
-            !a_spell ||
-            a_spell->GetSpellType() !=
-                RE::MagicSystem::
-                    SpellType::kSpell
-        ) {
-            return;
-        }
-
-        logger::info(
-            "[S15MAGE-LEARNED] Spell={:08X}",
-            a_spell->GetFormID());
-
         SyncRuntimePassives();
     }
-
 
     void OnPlayerWeaponDirectHit(
         const Combat::CombatContext&

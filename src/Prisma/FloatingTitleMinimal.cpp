@@ -102,6 +102,19 @@ void FlushState(State& s){
 void Changed(State& s,std::uint64_t request=0){
     Hide(s);s.pending=true;Advance(s,s.revision);FlushState(s);Status(s,request);
 }
+void RecoverTransport(State& s){
+    // Preserve user ON; a delayed renderer is not an explicit OFF request.
+    Hide(s);
+    s.inflight=false;
+    s.flightVisible=false;
+    s.suspended=true;
+    s.reason="transport-recovering";
+    s.pending=true;
+    if(!Advance(s,s.revision))return;
+    // Invalidate delayed ACK/font results before resending current state.
+    FlushState(s);
+    Status(s);
+}
 void Capture(State& s){
     auto* player=RE::PlayerCharacter::GetSingleton();
     auto& runtime=TitleRuntime::GetRuntime();
@@ -175,8 +188,23 @@ void StopFrameTimer(State& s) {
     s.timerWindow=nullptr;
 }
 
+// Pinned CommonLib uses common flat SE/AE member offsets and paired camera relocation IDs.
+bool FrameRuntimeSupported() {
+    const auto v=REL::Module::get().version();
+    constexpr std::array supported{
+        REL::Version{1,5,97,0}, REL::Version{1,6,318,0}, REL::Version{1,6,323,0},
+        REL::Version{1,6,342,0}, REL::Version{1,6,353,0}, REL::Version{1,6,629,0},
+        REL::Version{1,6,640,0}, REL::Version{1,6,659,0}, REL::Version{1,6,1130,0},
+        REL::Version{1,6,1170,0}, REL::Version{1,6,1179,0}
+    };
+    for(const auto version:supported)if(v==version)return true;
+    return false;
+}
+static_assert(offsetof(RE::Main,wnd)==0x18 && offsetof(RE::Main,threadID)==0x28);
+static_assert(offsetof(RE::BSGraphics::State,frameCount)==0x4C);
+
 void StartFrameTimer(State& s) {
-    if(REL::Module::get().version()!=SKSE::RUNTIME_SSE_1_5_97)return;
+    if(!FrameRuntimeSupported())return;
     const auto thread=VerifiedMainThread();
     if(!thread)return;
     const auto window=reinterpret_cast<HWND>(RE::Main::GetSingleton()->wnd);
@@ -214,6 +242,11 @@ void Receipt(const char* argument) noexcept {
                 frame!=s.flightIsFrame||serial!=s.flightSerial)return;
             // A superseded receipt releases transport capacity only, never display permission.
             s.inflight=false;
+            if(session==s.session&&revision==s.revision&&std::string_view(s.reason)=="transport-recovering"){
+                s.reason="awaiting-frame";
+                logger::info("[FTMIN] Renderer transport recovered | Session={}",s.session);
+                Status(s);
+            }
             if(frame&&s.flightVisible&&!s.suspended&&!s.frameThreadRejected&&session==s.session&&revision==s.revision&&s.ready&&s.enabled&&s.styleReady&&s.api&&s.api->IsValid(s.view))
                 s.api->Show(s.view);
             FlushState(s);
@@ -403,7 +436,7 @@ bool HandleCommand(std::string_view command) noexcept {
             if(busy||!s.ready){reject(busy?"profile-busy":"game-not-ready");return true;}
             const auto revision=U(style.at("styleRevision"));
             if(revision<=s.styleRevision){reject("style-stale");return true;}
-            if(REL::Module::get().version()!=SKSE::RUNTIME_SSE_1_5_97){reject("frame-runtime-unsupported");return true;}
+            if(!FrameRuntimeSupported()){reject("frame-runtime-unsupported");return true;}
             if(!s.timerWindow){reject("frame-main-thread-unavailable");return true;}
             const auto thread=VerifiedMainThread();
             if(!thread){
@@ -473,10 +506,10 @@ void OnVerifiedGameFrame(const FrameContext& context) noexcept {
         if(!s.ready||!s.enabled||!s.styleReady||!s.dom||!s.rendererReady||!s.api||s.frameThreadRejected)return;
         auto* main=RE::Main::GetSingleton();if(!main||main->threadID!=s.frameThread){Stop(s,"frame-main-thread-changed");Status(s);return;}
         if(PrismaBridge::IsVisible()){SuspendForMenu();return;} // Continuous main-UI gate after frame connection.
-        if(s.inflight&&std::chrono::steady_clock::now()-s.sentAt>std::chrono::seconds(2)){
+        if(s.inflight&&std::chrono::steady_clock::now()-s.sentAt>std::chrono::seconds(s.flightIsFrame?2:10)){
             s.inflight=false;
-            logger::warn("[FTMIN] Renderer receipt timeout | Session={} | FlightSession={}",s.session,s.flightSession);
-            Stop(s,"transport-timeout");Status(s);return;
+            if(std::string_view(s.reason)!="transport-recovering") logger::warn("[FTMIN] Renderer receipt timeout; recovering | Session={} | FlightSession={}",s.session,s.flightSession);
+            RecoverTransport(s);return;
         }
         if(s.dirty.load()){Capture(s);Changed(s);}
         if(!context.engineFrame||context.engineFrame<=s.lastEngineFrame)return;

@@ -163,30 +163,13 @@ namespace
                     RE::SpellsLearned::Event>*)
                 override
         {
-            if (!a_event ||
-                !a_event->spell) {
-
-                return
-                    RE::BSEventNotifyControl::
-                        kContinue;
+            // SpellsLearned carries no reliable spell pointer on SE/AE.
+            // Use the notification to recount the player's actual spell list.
+            if (!a_event) {
+                return RE::BSEventNotifyControl::kContinue;
             }
 
-            // Runtime abilities / powers must not recursively
-            // affect 마도학/대마도학자 learned-spell count.
-            if (
-                a_event->spell->
-                    GetSpellType() !=
-                RE::MagicSystem::
-                    SpellType::kSpell
-            ) {
-                return
-                    RE::BSEventNotifyControl::
-                        kContinue;
-            }
-
-            TULLBUNG::Classes::Mage::
-                OnSpellLearned(
-                    a_event->spell);
+            TULLBUNG::Classes::Mage::OnSpellLearned();
 
             return
                 RE::BSEventNotifyControl::

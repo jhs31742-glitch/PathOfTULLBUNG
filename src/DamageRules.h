@@ -482,35 +482,25 @@ namespace TULLBUNG::DamageRules
             a_origin
         };
 
-        // 이미 TULL 쪽에서 최종량을 계산했으므로
-        // Skyrim 난이도 배율을 다시 적용하지 않는다.
-        (void)a_source;
-
-        auto* avOwner =
-            a_target->AsActorValueOwner();
-
-        if (!avOwner) {
+        if (!a_source) {
             return false;
         }
 
-        // Exact TULL secondary/special health application.
-        //
-        // DoDamage() is rejected because it applies difficulty scaling.
-        // RestoreActorValue() is rejected because runtime validation
-        // proved that it restores Health regardless of the tested sign.
-        //
-        // ModActorValue with a negative delta directly lowers the
-        // current Health actor value by the already-resolved amount.
-        // Local vendored CommonLib uses the 3-argument
-        // ModActorValue(modifier, actorValue, value) ABI.
-        //
-        // kDamage modifies the damage component rather than
-        // permanent/maximum Health.
-        avOwner->ModActorValue(
-            RE::ACTOR_VALUE_MODIFIERS::kDamage,
-            RE::ActorValue::kHealth,
-            -a_resolvedDamage);
+        // The amount is already resolved. Keep its value and provide
+        // the attacker to the engine without applying difficulty again.
+        const bool engineResult = a_target->DoDamage(
+            a_resolvedDamage, a_source, true);
 
+        if (auto* values = a_target->AsActorValueOwner();
+            values && values->GetActorValue(RE::ActorValue::kHealth) <= 0.0f) {
+            auto* killer = a_target->GetKiller();
+            logger::info(
+                "[POT-DAMAGE-CREDIT] Source={:08X} Target={:08X} Requested={:.3f} EngineResult={} Killer={:08X}",
+                a_source->GetFormID(), a_target->GetFormID(),
+                a_resolvedDamage, engineResult, killer ? killer->GetFormID() : 0);
+        }
+
+        // Preserve the existing caller contract: valid damage was submitted.
         return true;
     }
 

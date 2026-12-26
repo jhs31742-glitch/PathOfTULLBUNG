@@ -36,8 +36,7 @@ namespace TULLBUNG::Classes::Mage
 
     void RemoveRuntimePassives() noexcept;
 
-    void OnSpellLearned(
-        RE::SpellItem* a_spell) noexcept;
+    void OnSpellLearned() noexcept;
 
     void OnPlayerVoiceFire(
         RE::Actor* a_player) noexcept;
